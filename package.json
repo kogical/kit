@@ -1,0 +1,16 @@
+{
+  "name": "@kogical/kit",
+  "version": "0.1.0",
+  "description": "Kogical brand kit and ASCII art primitives",
+  "homepage": "https://kogical.com",
+  "repository": "github:kogical/kit",
+  "type": "module",
+  "module": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "packageManager": "bun@1.5.0",
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  }
+}
