@@ -23,4 +23,4 @@ build:
 
 # Everything CI runs
 [group('ts')]
-ci: lint test
+ci: lint test build
