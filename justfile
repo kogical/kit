@@ -6,6 +6,7 @@ set windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]
 import 'scripts/just/ts.just'
 import 'scripts/just/scripts.just'
 import 'scripts/just/docs.just'
+import 'scripts/just/release.just'
 
 # List available recipes
 default:

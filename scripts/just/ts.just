@@ -19,6 +19,7 @@ test: scripts-test
 # Build the @kogical/kit package for publishing
 [group('ts')]
 build:
+    bun -e "import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });"
     bun build --library ./src/index.ts
 
 # Everything CI runs

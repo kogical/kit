@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo holds Kogical's brand kits (kogical.com), currently housing the `@kogical/kit` npm package scaffold for ASCII art primitives.
+This repo holds Kogical's `@kogical/kit` npm package (kogical.com): brand color tokens, the animated KOGICAL hero wordmark, `@clack/core`-backed prompts, and a streaming log viewport.
 
 - Keep this file minimal: only what nearly every agent working here needs. All technical detail goes in `docs/` (start at [docs/README.md](docs/README.md)).
 - `CLAUDE.md` is a symlink to `AGENTS.md`, and `.claude/skills` is a symlink to `.agents/skills/`. Edit the real targets, never replace the links.
