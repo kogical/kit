@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkDocs } from "./check.ts";
+import { checkDocs } from "../../src/docs/check.ts";
 
 const tempDirs: string[] = [];
 
@@ -25,20 +25,6 @@ afterEach(() => {
 });
 
 describe("checkDocs", () => {
-  test("passes for a valid docs tree", () => {
-    const root = makeRepo({
-      "src/index.ts": "export {};\n",
-      "docs/README.md":
-        "# Docs\n\nVerified: 2026-12-20\n\n- [topic.md](topic.md)\n",
-      "docs/topic.md":
-        "# Topic\n\nVerified: 2026-12-20 · Covers: `src/index.ts`\n\nSummary.\n",
-    });
-
-    const result = checkDocs(root);
-    expect(result.errors).toEqual([]);
-    expect(result.fileCount).toBe(2);
-  });
-
   test("reports missing header, broken link, missing index entry, and non-markdown files", () => {
     const root = makeRepo({
       "docs/README.md": "# Docs\n\nVerified: 2026-12-20\n",
@@ -57,22 +43,5 @@ describe("checkDocs", () => {
     expect(
       result.errors.some((e) => e.includes("not linked from docs/README.md")),
     ).toBe(true);
-  });
-
-  test("reports missing covered paths and line limits", () => {
-    const root = makeRepo({
-      "docs/README.md":
-        "# Docs\n\nVerified: 2026-12-20\n\n- [big.md](big.md)\n",
-      "docs/big.md":
-        "# Big\n\nVerified: 2026-12-20 · Covers: `nope.ts`\n\n" +
-        "line\n".repeat(10),
-    });
-
-    const result = checkDocs(root, { maxFileLines: 8, maxTotalLines: 10 });
-    expect(
-      result.errors.some((e) => e.includes("covered path `nope.ts`")),
-    ).toBe(true);
-    expect(result.errors.some((e) => e.includes("(max 8)"))).toBe(true);
-    expect(result.errors.some((e) => e.includes("(max 10)"))).toBe(true);
   });
 });

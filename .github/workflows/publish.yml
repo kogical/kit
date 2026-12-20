@@ -5,12 +5,18 @@ on:
     tags:
       - "v[0-9]*.[0-9]*.[0-9]*"
 
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,37 +26,28 @@ jobs:
         with:
           bun-version-file: package.json
 
+      - name: Upgrade Bun to latest 1.5+ release
+        run: |
+          bun upgrade
+          bun --version
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'scripts/ts/bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
       - uses: taiki-e/install-action@v2
         with:
           tool: just@1.59.0
 
-      - name: Check semver tag matches package version
+      - name: Verify semver tag matches package.json
         id: version
-        run: |
-          semver_re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
-          if [[ ! "${GITHUB_REF_NAME}" =~ ${semver_re} ]]; then
-            echo "error: tag ${GITHUB_REF_NAME} is not a valid semver tag (vX.Y.Z)" >&2
-            exit 1
-          fi
-          prerelease="${BASH_REMATCH[5]}"
-          pkg_version="$(bun -p "require('./package.json').version")"
-          expected_tag="v${pkg_version}"
-          if [[ "${GITHUB_REF_NAME}" != "${expected_tag}" ]]; then
-            echo "error: tag ${GITHUB_REF_NAME} does not match package.json version ${expected_tag}" >&2
-            exit 1
-          fi
-          if [[ -n "${prerelease}" ]]; then
-            first_id="${prerelease%%.*}"
-            if [[ "${first_id}" =~ ^[A-Za-z] ]]; then
-              echo "dist_tag=${first_id}" >> "${GITHUB_OUTPUT}"
-            else
-              echo "dist_tag=next" >> "${GITHUB_OUTPUT}"
-            fi
-          else
-            echo "dist_tag=latest" >> "${GITHUB_OUTPUT}"
-          fi
+        run: just verify-tag "${GITHUB_REF_NAME}"
 
-      - run: just ci
+      - name: Run checks, tests, docs-check, and build
+        run: just ci
 
       - uses: actions/setup-node@v4
         with:
@@ -58,7 +55,9 @@ jobs:
 
       # Bun 1.5 does not support npm OIDC Trusted Publishing or --provenance.
       # npm >= 11.5.1 is required for OIDC Trusted Publishing.
-      - run: npm install -g npm@latest
+      - name: Upgrade npm for OIDC Trusted Publishing
+        run: npm install -g npm@latest
 
       # Do not set NPM_TOKEN / NODE_AUTH_TOKEN so npm uses OIDC Trusted Publishing.
-      - run: npm publish ./dist --access public --provenance --tag "${{ steps.version.outputs.dist_tag }}"
+      - name: Publish package to npm
+        run: npm publish ./dist --access public --provenance --tag "${{ steps.version.outputs.dist_tag }}"
